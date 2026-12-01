@@ -1,18 +1,28 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { migrate } from '@/lib/db';
+import { StoreProvider } from '@/lib/store';
+import { useColors } from '@/ui/theme';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const scheme = useColorScheme();
+  const c = useColors();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <SQLiteProvider databaseName="morsel.db" onInit={migrate}>
+      <StoreProvider>
+        <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.bg, card: c.surface, primary: c.accent, text: c.ink, border: c.line } }}>
+          <StatusBar style="auto" />
+          <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.ink }, contentStyle: { backgroundColor: c.bg } }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="allergen/[key]" options={{ title: '', headerBackTitle: 'Tracker' }} />
+          </Stack>
+        </ThemeProvider>
+      </StoreProvider>
+    </SQLiteProvider>
   );
 }
